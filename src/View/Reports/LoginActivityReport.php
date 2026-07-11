@@ -2,28 +2,31 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\Reports;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Reports;
 
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\LoginAttemptRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\LoginLockoutRepository;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\CountryDistribution;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class LoginActivityLookup {
+final class LoginActivityReport {
 	private LoginAttemptRepository $login_attempts;
 	private LoginLockoutRepository $login_lockouts;
 	private PermanentBanRepository $permanent_bans;
+	private CountryDistribution $country_distribution;
 
-	public function __construct( LoginAttemptRepository $login_attempts, LoginLockoutRepository $login_lockouts, PermanentBanRepository $permanent_bans ) {
-		$this->login_attempts = $login_attempts;
-		$this->login_lockouts = $login_lockouts;
-		$this->permanent_bans = $permanent_bans;
+	public function __construct( LoginAttemptRepository $login_attempts, LoginLockoutRepository $login_lockouts, PermanentBanRepository $permanent_bans, CountryDistribution $country_distribution ) {
+		$this->login_attempts       = $login_attempts;
+		$this->login_lockouts       = $login_lockouts;
+		$this->permanent_bans       = $permanent_bans;
+		$this->country_distribution = $country_distribution;
 	}
 
-	public function count( array $event_types, array $filters = array(), ?int $period_seconds = null ): int {
+	private function query_count( array $event_types, array $filters = array(), ?int $period_seconds = null ): int {
 		global $wpdb;
 
 		$query = $this->union_query( $event_types, $filters, $period_seconds );
@@ -38,7 +41,7 @@ final class LoginActivityLookup {
 		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $query['params'] ) );
 	}
 
-	public function rows( array $event_types, array $filters = array(), ?int $period_seconds = null, ?int $limit = null, int $offset = 0 ): array {
+	private function query_rows( array $event_types, array $filters = array(), ?int $period_seconds = null, ?int $limit = null, int $offset = 0 ): array {
 		global $wpdb;
 
 		$query = $this->union_query( $event_types, $filters, $period_seconds );
@@ -62,7 +65,7 @@ final class LoginActivityLookup {
 		return is_array( $rows ) ? $rows : array();
 	}
 
-	public function country_totals( array $event_types, array $filters = array(), ?int $period_seconds = null, ?int $limit = 8 ): array {
+	private function query_country_totals( array $event_types, array $filters = array(), ?int $period_seconds = null, ?int $limit = 8 ): array {
 		global $wpdb;
 
 		$query = $this->union_query( $event_types, $filters, $period_seconds );
@@ -106,7 +109,7 @@ final class LoginActivityLookup {
 		);
 	}
 
-	public function country_options( array $event_types, array $filters = array(), ?int $period_seconds = null ): array {
+	private function query_country_options( array $event_types, array $filters = array(), ?int $period_seconds = null ): array {
 		return array_map(
 			static function ( array $row ): array {
 				return array(
@@ -114,7 +117,7 @@ final class LoginActivityLookup {
 					'label' => trim( (string) $row['country_code'] . ' ' . (string) $row['country_name'] ),
 				);
 			},
-			$this->country_totals( $event_types, $filters, $period_seconds, null )
+			$this->query_country_totals( $event_types, $filters, $period_seconds, null )
 		);
 	}
 
@@ -220,5 +223,24 @@ final class LoginActivityLookup {
 		}
 
 		return $sql;
+	}
+	public function count( array $filters = array(), ?int $period_seconds = null ): int {
+		return $this->query_count( $this->event_types(), $filters, $period_seconds );
+	}
+
+	public function rows( array $filters = array(), ?int $period_seconds = null, ?int $limit = null, int $offset = 0 ): array {
+		return $this->query_rows( $this->event_types(), $filters, $period_seconds, $limit, $offset );
+	}
+
+	public function countries( array $filters = array(), ?int $period_seconds = null, int $limit = 8 ): array {
+		return $this->country_distribution->summarize( $this->query_country_totals( $this->event_types(), $filters, $period_seconds, null ), $limit );
+	}
+
+	public function country_options( array $filters = array(), ?int $period_seconds = null ): array {
+		return $this->query_country_options( $this->event_types(), $filters, $period_seconds );
+	}
+
+	public function event_types(): array {
+		return array( 'success_login', 'failed_login', 'blocked_login', 'login_lockout', 'permanent_ban_created' );
 	}
 }

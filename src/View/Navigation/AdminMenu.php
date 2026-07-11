@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Navigation;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Navigation;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Assets\AssetVersion;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Navigation\AdminMenuRegistrar;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\ActivityPage;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\AnalysisPage;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\DashboardPage;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\PermanentBansPage;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\PoliciesPage;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\SettingsPage;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages\TemporaryBansPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Assets\AssetVersion;
+use VictorWitkamp\OpenWPSecurity\Core\View\Navigation\AdminMenuRegistrar;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\ActivityPage;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\AnalysisPage;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\DashboardPage;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\PermanentBansPage;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\PoliciesPage;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\SettingsPage;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages\TemporaryBansPage;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

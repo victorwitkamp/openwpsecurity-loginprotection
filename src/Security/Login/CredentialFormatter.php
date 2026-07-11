@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Logging;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

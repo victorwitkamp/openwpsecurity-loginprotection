@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\PermanentBansPanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\PermanentBansPanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Navigation\AdminMenu;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

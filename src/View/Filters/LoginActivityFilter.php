@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Requests;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Filters;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class LoginActivityFilterInput {
+final class LoginActivityFilter {
 	private const EVENT_TYPES = array(
 		'success_login',
 		'failed_login',

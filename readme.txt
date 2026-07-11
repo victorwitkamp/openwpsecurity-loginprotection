@@ -5,7 +5,7 @@ Tags: security, login security, temporary bans, permanent bans, logging
 Requires at least: 6.5
 Tested up to: 6.9.4
 Requires PHP: 8.2
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,7 +94,19 @@ Data is stored in plugin-owned database tables on your server. No personal data 
 5. Permanent bans management with individual ban removal.
 6. Settings page with thresholds, trusted IP headers, whitelisting, and retention options.
 
+== Upgrade Notice ==
+
+= 0.5.0 =
+This release requires openwpsecurity/core 0.6.0 and removes internal login event logger/lookup classes. Update core first, then update Login Protection.
+
 == Changelog ==
+
+= 0.5.0 =
+* Updated for openwpsecurity/core 0.6.0.
+* Reorganized admin UI classes under View namespaces.
+* Removed the login event logger layer; login attempts, lockouts, and permanent bans are now constructed directly and inserted through their repositories.
+* Moved the combined login activity report query into the report class and removed the lookup layer.
+* Renamed temporary-ban counter internals for clearer entity/repository boundaries.
 
 = 0.4.0 =
 * Updated to openwpsecurity/core 0.5.0.

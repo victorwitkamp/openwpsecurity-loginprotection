@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\Reports;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Reports;
 
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\LoginAttemptRepository;
 

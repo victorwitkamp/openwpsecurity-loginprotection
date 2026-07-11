@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\PermanentBanRepository;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Navigation\AdminMenu;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanRepository;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\Reports\LoginDashboardReport;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Reports\LoginDashboardReport;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,13 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class DashboardPage extends AbstractAdminPage {
 	private LoginDashboardReport $login_dashboard_report;
 	private TemporaryBanRepository $temporary_ban_repository;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 
-	public function __construct( LoginDashboardReport $login_dashboard_report, TemporaryBanRepository $temporary_ban_repository, PermanentBanStore $ban_store, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
+	public function __construct( LoginDashboardReport $login_dashboard_report, TemporaryBanRepository $temporary_ban_repository, PermanentBanRepository $ban_repository, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
 		parent::__construct( $report_period, $event_report_formatter, AdminMenu::page_tabs() );
 		$this->login_dashboard_report   = $login_dashboard_report;
 		$this->temporary_ban_repository = $temporary_ban_repository;
-		$this->ban_store                = $ban_store;
+		$this->ban_repository           = $ban_repository;
 	}
 
 	public function render(): void {
@@ -58,7 +58,7 @@ final class DashboardPage extends AbstractAdminPage {
 		return array(
 			'summary'        => $this->login_dashboard_report->summary( $period_seconds ),
 			'temporary_bans' => $this->temporary_ban_repository->count_active_temporary_bans(),
-			'current_bans'   => $this->ban_store->count_bans(),
+			'current_bans'   => $this->ban_repository->count_bans(),
 		);
 	}
 

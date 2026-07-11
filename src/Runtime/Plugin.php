@@ -6,11 +6,11 @@ namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Runtime;
 
 use VictorWitkamp\OpenWPSecurity\Core\Runtime\PluginLifecycle;
 use VictorWitkamp\OpenWPSecurity\Core\Database\CreatedAtRetention;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Navigation\AdminMenu;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Configuration\Settings;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\TemporaryBanCleanup;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanCounterStore;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanCounterRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\FailedLoginStreakStore;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\LoginAttemptGuard;
@@ -28,9 +28,9 @@ final class Plugin implements PluginLifecycle {
 	private CreatedAtRetention $retention;
 	private FailedLoginStreakStore $failed_login_streak_store;
 	private TemporaryBanRepository $temporary_ban_repository;
-	private TemporaryBanCounterStore $temporary_ban_counter_store;
+	private TemporaryBanCounterRepository $temporary_ban_counter_store;
 	private TemporaryBanCleanup $temporary_ban_cleanup;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 	private LoginAttemptGuard $login_guard;
 	private AdminMenu $admin_menu;
 	private bool $runtime_initialized = false;
@@ -42,9 +42,9 @@ final class Plugin implements PluginLifecycle {
 		CreatedAtRetention $retention,
 		FailedLoginStreakStore $failed_login_streak_store,
 		TemporaryBanRepository $temporary_ban_repository,
-		TemporaryBanCounterStore $temporary_ban_counter_store,
+		TemporaryBanCounterRepository $temporary_ban_counter_store,
 		TemporaryBanCleanup $temporary_ban_cleanup,
-		PermanentBanStore $ban_store,
+		PermanentBanRepository $ban_repository,
 		LoginAttemptGuard $login_guard,
 		AdminMenu $admin_menu
 	) {
@@ -56,7 +56,7 @@ final class Plugin implements PluginLifecycle {
 		$this->temporary_ban_repository    = $temporary_ban_repository;
 		$this->temporary_ban_counter_store = $temporary_ban_counter_store;
 		$this->temporary_ban_cleanup       = $temporary_ban_cleanup;
-		$this->ban_store                   = $ban_store;
+		$this->ban_repository              = $ban_repository;
 		$this->login_guard                 = $login_guard;
 		$this->admin_menu                  = $admin_menu;
 	}
@@ -94,7 +94,7 @@ final class Plugin implements PluginLifecycle {
 		$this->failed_login_streak_store->ensure_storage();
 		$this->temporary_ban_repository->maybe_upgrade_schema();
 		$this->temporary_ban_counter_store->maybe_upgrade_schema();
-		$this->ban_store->ensure_storage();
+		$this->ban_repository->maybe_upgrade_schema();
 		$this->login_attempts->maybe_upgrade_schema();
 		$this->login_lockouts->maybe_upgrade_schema();
 	}

@@ -9,10 +9,11 @@ use WP_User;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Configuration\Settings;
 use VictorWitkamp\OpenWPSecurity\Core\Http\RequestContext;
 use VictorWitkamp\OpenWPSecurity\Core\Http\Response\RequestDenialResponder;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanCounterStore;
+use VictorWitkamp\OpenWPSecurity\Core\Location\GeoIpLookup;
+use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBan;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\PermanentBanRepository;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanCounterRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\TemporaryBanRepository;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\Events\LoginEventLogger;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,21 +22,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class LoginAttemptGuard {
 	private Settings $settings;
 	private TemporaryBanRepository $temporary_ban_repository;
-	private TemporaryBanCounterStore $temporary_ban_counter_store;
-	private PermanentBanStore $ban_store;
-	private LoginEventLogger $login_event_logger;
+	private TemporaryBanCounterRepository $temporary_ban_counter_store;
+	private PermanentBanRepository $ban_repository;
+	private LoginAttemptRepository $login_attempts;
+	private LoginLockoutRepository $login_lockouts;
+	private GeoIpLookup $geo_ip_lookup;
+	private CredentialFormatter $credential_formatter;
 	private RequestDenialResponder $denial_responder;
 	private RequestContext $request_context;
 	private AttemptCounter $attempt_counter;
 	private FailedLoginStreakStore $failed_login_streak_store;
 	private int $temporary_ban_expires = 0;
 
-	public function __construct( Settings $settings, TemporaryBanRepository $temporary_ban_repository, TemporaryBanCounterStore $temporary_ban_counter_store, PermanentBanStore $ban_store, LoginEventLogger $login_event_logger, RequestDenialResponder $denial_responder, RequestContext $request_context, AttemptCounter $attempt_counter, FailedLoginStreakStore $failed_login_streak_store ) {
+	public function __construct( Settings $settings, TemporaryBanRepository $temporary_ban_repository, TemporaryBanCounterRepository $temporary_ban_counter_store, PermanentBanRepository $ban_repository, LoginAttemptRepository $login_attempts, LoginLockoutRepository $login_lockouts, GeoIpLookup $geo_ip_lookup, CredentialFormatter $credential_formatter, RequestDenialResponder $denial_responder, RequestContext $request_context, AttemptCounter $attempt_counter, FailedLoginStreakStore $failed_login_streak_store ) {
 		$this->settings                    = $settings;
 		$this->temporary_ban_repository    = $temporary_ban_repository;
 		$this->temporary_ban_counter_store = $temporary_ban_counter_store;
-		$this->ban_store                   = $ban_store;
-		$this->login_event_logger          = $login_event_logger;
+		$this->ban_repository              = $ban_repository;
+		$this->login_attempts              = $login_attempts;
+		$this->login_lockouts              = $login_lockouts;
+		$this->geo_ip_lookup               = $geo_ip_lookup;
+		$this->credential_formatter        = $credential_formatter;
 		$this->denial_responder            = $denial_responder;
 		$this->request_context             = $request_context;
 		$this->attempt_counter             = $attempt_counter;
@@ -64,7 +71,7 @@ final class LoginAttemptGuard {
 			return;
 		}
 
-		$ban = $this->ban_store->get_ban_for_ip( $ip );
+		$ban = $this->ban_repository->get_ban_for_ip( $ip );
 
 		if ( array() !== $ban ) {
 			$this->denial_responder->deny_permanently(
@@ -96,13 +103,13 @@ final class LoginAttemptGuard {
 			return $user;
 		}
 
-		$ban = $this->ban_store->get_ban_for_ip( $ip );
+		$ban = $this->ban_repository->get_ban_for_ip( $ip );
 
 		if ( array() === $ban ) {
 			return $user;
 		}
 
-		$this->login_event_logger->log(
+		$this->record_attempt(
 			'blocked_login',
 			$ip,
 			$username,
@@ -140,7 +147,7 @@ final class LoginAttemptGuard {
 
 		$minutes = max( 1, (int) ceil( ( $expires - time() ) / MINUTE_IN_SECONDS ) );
 
-		$this->login_event_logger->log(
+		$this->record_attempt(
 			'blocked_login',
 			$ip,
 			$username,
@@ -174,7 +181,7 @@ final class LoginAttemptGuard {
 
 		$ip = $this->get_ip();
 
-		$this->login_event_logger->log(
+		$this->record_attempt(
 			'failed_login',
 			$ip,
 			$username,
@@ -215,7 +222,7 @@ final class LoginAttemptGuard {
 		$expires       = $this->temporary_ban_repository->create_temporary_ban( $ip, $settings['login_lockout_minutes'] * MINUTE_IN_SECONDS, $lockout_count );
 		$this->attempt_counter->clear( $ip );
 
-		$this->login_event_logger->log(
+		$this->record_lockout(
 			'login_lockout',
 			$ip,
 			$username,
@@ -261,7 +268,7 @@ final class LoginAttemptGuard {
 			$this->failed_login_streak_store->clear_failed_login_streak( $ip );
 		}
 
-		$this->login_event_logger->log(
+		$this->record_attempt(
 			'success_login',
 			$ip,
 			$username,
@@ -303,11 +310,11 @@ final class LoginAttemptGuard {
 			return false;
 		}
 
-		if ( $this->ban_store->is_banned( $ip ) ) {
+		if ( $this->ban_repository->is_banned( $ip ) ) {
 			return false;
 		}
 
-		$this->ban_store->create_ban(
+		$this->insert_permanent_ban(
 			$ip,
 			'IP address reached the permanent-ban threshold after repeated temporary bans.',
 			'login_protection',
@@ -334,11 +341,11 @@ final class LoginAttemptGuard {
 			return false;
 		}
 
-		if ( $this->ban_store->is_banned( $ip ) ) {
+		if ( $this->ban_repository->is_banned( $ip ) ) {
 			return false;
 		}
 
-		$this->ban_store->create_ban(
+		$this->insert_permanent_ban(
 			$ip,
 			'IP address reached the permanent-ban threshold after too many failed logins in a row.',
 			'login_protection',
@@ -351,5 +358,21 @@ final class LoginAttemptGuard {
 		);
 
 		return true;
+	}
+	private function record_attempt( string $attempt_type, string $ip, string $username = '', string $password = '', array $extra = array() ): void {
+		$details = isset( $extra['details'] ) && is_array( $extra['details'] ) ? $extra['details'] : array();
+		$geo     = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$this->login_attempts->insert( new LoginAttempt( $attempt_type, $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), $username, $this->credential_formatter->password_value( $password ), $this->credential_formatter->mask_password( $password ), $this->credential_formatter->password_fingerprint( $password ), $this->request_context->current_user_agent(), $this->request_context->current_url(), isset( $extra['lockout_expires_at'] ) ? (string) $extra['lockout_expires_at'] : null, $details ? (string) wp_json_encode( $details ) : '' ) );
+	}
+
+	private function record_lockout( string $event_type, string $ip, string $username = '', string $password = '', array $extra = array() ): void {
+		$details = isset( $extra['details'] ) && is_array( $extra['details'] ) ? $extra['details'] : array();
+		$geo     = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$this->login_lockouts->insert( new LoginLockout( $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), $username, (int) ( $details['failed_attempts'] ?? 0 ), (int) ( $details['lockout_count'] ?? 0 ), (string) ( $extra['lockout_expires_at'] ?? '' ), $this->request_context->current_url(), $this->request_context->current_user_agent(), $details ? (string) wp_json_encode( $details ) : '' ) );
+	}
+
+	private function insert_permanent_ban( string $ip, string $reason, string $source, array $context ): bool {
+		$geo = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		return $this->ban_repository->insert( new PermanentBan( $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), $source, $reason, $this->request_context->current_url(), $this->request_context->current_user_agent(), $context ? (string) wp_json_encode( $context ) : '' ) );
 	}
 }

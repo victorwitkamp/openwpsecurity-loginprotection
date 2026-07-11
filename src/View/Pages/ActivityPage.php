@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\CountryDistributionPanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\FilterFormRenderer;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\RecordTablePanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Navigation\AdminMenu;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Admin\Requests\LoginActivityFilterInput;
-use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\Reports\LoginActivityReport;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\CountryDistributionPanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\FilterFormRenderer;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\RecordTablePanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Filters\LoginActivityFilter;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\View\Reports\LoginActivityReport;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -22,12 +22,12 @@ final class ActivityPage extends AbstractAdminPage {
 	private const PER_PAGE = 25;
 
 	private LoginActivityReport $login_activity_report;
-	private LoginActivityFilterInput $login_activity_filter_input;
+	private LoginActivityFilter $login_activity_filter_input;
 	private CountryDistributionPanel $country_distribution_panel;
 	private FilterFormRenderer $filter_form_renderer;
 	private RecordTablePanel $record_table_panel;
 
-	public function __construct( LoginActivityReport $login_activity_report, LoginActivityFilterInput $login_activity_filter_input, CountryDistributionPanel $country_distribution_panel, FilterFormRenderer $filter_form_renderer, RecordTablePanel $record_table_panel, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
+	public function __construct( LoginActivityReport $login_activity_report, LoginActivityFilter $login_activity_filter_input, CountryDistributionPanel $country_distribution_panel, FilterFormRenderer $filter_form_renderer, RecordTablePanel $record_table_panel, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
 		parent::__construct( $report_period, $event_report_formatter, AdminMenu::page_tabs() );
 		$this->login_activity_report       = $login_activity_report;
 		$this->login_activity_filter_input = $login_activity_filter_input;

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\Reports;
+namespace VictorWitkamp\OpenWPSecurity\LoginProtection\View\Reports;
 
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
+use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\LoginAttemptRepository;
 use VictorWitkamp\OpenWPSecurity\LoginProtection\Security\Login\LoginLockoutRepository;
 
@@ -15,12 +15,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class LoginDashboardReport {
 	private LoginAttemptRepository $login_attempts;
 	private LoginLockoutRepository $login_lockouts;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 
-	public function __construct( LoginAttemptRepository $login_attempts, LoginLockoutRepository $login_lockouts, PermanentBanStore $ban_store ) {
+	public function __construct( LoginAttemptRepository $login_attempts, LoginLockoutRepository $login_lockouts, PermanentBanRepository $ban_repository ) {
 		$this->login_attempts = $login_attempts;
 		$this->login_lockouts = $login_lockouts;
-		$this->ban_store      = $ban_store;
+		$this->ban_repository = $ban_repository;
 	}
 
 	public function summary( int $period_seconds ): array {
@@ -52,7 +52,7 @@ final class LoginDashboardReport {
 			'failed_attempts'     => isset( $row['failed_attempts'] ) ? (int) $row['failed_attempts'] : 0,
 			'blocked_attempts'    => isset( $row['blocked_attempts'] ) ? (int) $row['blocked_attempts'] : 0,
 			'lockouts'            => $lockouts,
-			'permanent_bans'      => $this->ban_store->count_since( $period_seconds ),
+			'permanent_bans'      => $this->ban_repository->count_since( $period_seconds ),
 			'unique_ips'          => isset( $row['unique_ips'] ) ? (int) $row['unique_ips'] : 0,
 		);
 	}
